@@ -1,0 +1,4 @@
+NEXTJS_ENV=development
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=cambia-questa-password
+ADMIN_SESSION_SECRET=stringa-casuale-lunga-almeno-32-caratteri
