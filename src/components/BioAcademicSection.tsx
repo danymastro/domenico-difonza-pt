@@ -345,7 +345,7 @@ export default function BioAcademicSection({ items }: { items?: AcademicDegree[]
                           <div
                             className={
                               isColored
-                                ? "rounded-xl bg-white/95 px-2.5 py-1.5 shadow-sm"
+                                ? "flex items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"
                                 : ""
                             }
                           >
@@ -353,7 +353,7 @@ export default function BioAcademicSection({ items }: { items?: AcademicDegree[]
                             <img
                               src={item.logo}
                               alt={item.logoAlt || ""}
-                              className="h-8 w-auto max-w-[115px] object-contain sm:h-11 sm:max-w-[155px]"
+                              className="h-8 w-auto max-w-[130px] object-contain sm:h-10 sm:max-w-[160px]"
                             />
                           </div>
                         )}

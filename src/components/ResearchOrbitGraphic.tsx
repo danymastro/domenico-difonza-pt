@@ -4,12 +4,11 @@ import React, { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 
 const ORBIT_LOGOS = [
-  { id: "unimol", src: "/logos/unimol.svg", alt: "UniMol", x: 165, y: 120, sizePct: 13.5 },
-  { id: "columbia", src: "/logos/columbia.svg", alt: "Columbia University", x: 300, y: 105, sizePct: 14.2 },
-  { id: "awf", src: "/logos/awf-warsaw.png", alt: "AWF Warszawa", x: 245, y: 230, sizePct: 14.2 },
-  { id: "ecss", src: "/logos/ecss-logo.png", alt: "ECSS", x: 405, y: 185, sizePct: 13.2 },
-  { id: "ejss", src: "/logos/ejss.svg", alt: "European Journal of Sport Science", x: 350, y: 315, sizePct: 13.8 },
-  { id: "sismes", src: "/logos/sismes-logo.png", alt: "SISMES", x: 445, y: 395, sizePct: 13.0 },
+  { id: "unimol", src: "/logos/unimol.svg", alt: "UniMol", x: 165, y: 115, sizePct: 14.0 },
+  { id: "columbia", src: "/logos/columbia.svg", alt: "Columbia University", x: 315, y: 100, sizePct: 14.6 },
+  { id: "awf", src: "/logos/awf-warsaw.png", alt: "AWF Warszawa", x: 250, y: 235, sizePct: 14.6 },
+  { id: "ecss", src: "/logos/ecss-logo.png", alt: "ECSS", x: 405, y: 205, sizePct: 14.6 },
+  { id: "sismes", src: "/logos/sismes-logo.png", alt: "SISMES", x: 410, y: 365, sizePct: 14.6 },
 ] as const;
 
 const EDGES: ReadonlyArray<[number, number]> = [
@@ -20,9 +19,7 @@ const EDGES: ReadonlyArray<[number, number]> = [
   [2, 3],
   [2, 4],
   [3, 4],
-  [3, 5],
-  [4, 5],
-  [0, 4],
+  [0, 3],
 ];
 
 /**

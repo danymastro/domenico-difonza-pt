@@ -327,15 +327,15 @@ export default function ConferencesSection() {
                           <div
                             className={
                               isColored
-                                ? "rounded-xl bg-white/95 px-2.5 py-1.5 shadow-sm"
-                                : "rounded-xl bg-neutral-50 px-2 py-1 border border-neutral-100"
+                                ? "flex items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"
+                                : "flex items-center justify-center rounded-xl bg-neutral-50 p-1.5 border border-neutral-100"
                             }
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={logoSrc}
                               alt={conf.event}
-                              className="h-8 w-auto max-w-[115px] object-contain sm:h-10 sm:max-w-[135px]"
+                              className="h-7 w-auto max-w-[130px] object-contain sm:h-9 sm:max-w-[160px]"
                             />
                           </div>
                         )}
