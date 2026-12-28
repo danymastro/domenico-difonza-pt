@@ -79,13 +79,13 @@ export const initialResearch: ScientificResearch[] = [
     fullContent: "L'applicazione simultanea della stimolazione a correnti calibrate durante movimenti di sovraccarico controllato induce un potenziamento nell'arruolamento delle unità motorie ad alta soglia senza richiedere carichi articolari massimali, rappresentando un'interessante applicazione nel campo della salute e della prevenzione.",
     authors: "Buonsenso, A., Centorbi, M., Di Martino, G., Della Valle, C., Di Claudio, G., Di Fonza, D., Di Zazzo, E., di Cagno, A., Fiorilli, G.",
     journal: "Journal of Functional Morphology and Kinesiology",
-    year: 2023,
+    year: 2024,
     volume: "9(1), 10",
     doi: "10.3390/jfmk9010010",
     doiUrl: "https://doi.org/10.3390/jfmk9010010",
     category: "Fisiologia dell'Esercizio",
     keyFindings: "Ottimizzazione del reclutamento delle fibre muscolari profonde con un impatto articolare ridotto e una stimolazione metabolica elevata.",
-    citation: "Buonsenso, A., Centorbi, M., Di Martino, G., Della Valle, C., Di Claudio, G., Di Fonza, D., Di Zazzo, E., di Cagno, A., Fiorilli, G. (2023). Acute Effects of Combining Whole-Body Electromyostimulation with Resistance Training in Active Women. Journal of Functional Morphology and Kinesiology, 9(1), 10.",
+    citation: "Buonsenso, A., Centorbi, M., Di Martino, G., Della Valle, C., Di Claudio, G., Di Fonza, D., Di Zazzo, E., di Cagno, A., Fiorilli, G. (2024). Acute Effects of Combining Whole-Body Electromyostimulation with Resistance Training in Active Women. Journal of Functional Morphology and Kinesiology, 9(1), 10.",
     pmid: "38248911",
     pdfUrl: "/papers/acute-effects-whole-body-ems-resistance-training-women.pdf",
     imageUrl: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=80",
@@ -125,7 +125,8 @@ export const initialConferences: ConferencePresentation[] = [
     topic: "Fisiologia dell'Esercizio & Performance Cognitiva",
     authors: "Di Fonza D., Centorbi M., Buonsenso A., Melis A., Di Claudio G., Carangelo M., Baralla F., di Cagno A., Fiorilli G.",
     badge: "ECSS 2025 • International Oral",
-    international: true
+    international: true,
+    logoUrl: "/logos/ecss-logo.png"
   },
   {
     id: 2,
@@ -138,7 +139,8 @@ export const initialConferences: ConferencePresentation[] = [
     topic: "Performance Motoria, Riscaldamento & Biomarcatori Ormonali",
     authors: "D. Di Fonza, G. Di Claudio, M. Centorbi, A. Buonsenso, A. di Cagno, G. Fiorilli",
     badge: "SISMES 2025 • Oral",
-    international: false
+    international: false,
+    logoUrl: "/logos/sismes-logo.png"
   },
   {
     id: 3,
@@ -151,7 +153,8 @@ export const initialConferences: ConferencePresentation[] = [
     topic: "Elettromiografia di Superficie (sEMG) & Esercizi di Tiraggio",
     authors: "Di Fonza D., Centorbi M., Buonsenso A., Della Valle C., Di Claudio G., Carangelo M., di Cagno A., Fiorilli G.",
     badge: "SISMES 2025 • Poster",
-    international: false
+    international: false,
+    logoUrl: "/logos/sismes-logo.png"
   },
   {
     id: 4,
@@ -164,7 +167,8 @@ export const initialConferences: ConferencePresentation[] = [
     topic: "Nutrizione, Esercizio Adattato & Salute Psico-Fisica",
     authors: "D. Di Fonza, P. Albino, L. D'Aversa",
     badge: "MUR PRO.BEN • Invited Speaker",
-    international: false
+    international: false,
+    logoUrl: "/logos/proben.jpg"
   }
 ];
 
@@ -184,6 +188,7 @@ export const academicBioData: AcademicDegree[] = [
     institution: "Akademia Wychowania Fizycznego (AWF) – Varsavia, Polonia",
     period: "4 Mesi · Esperienza Internazionale",
     badge: "Varsavia • Studio all'Estero",
+    logoUrl: "/logos/awf-warsaw.png",
     description: "Periodo di studio internazionale di 4 mesi presso l'Università di Educazione Fisica di Varsavia (AWF), focalizzato su metodologia dell'allenamento, scienze motorie applicate e preparazione fisica in contesto accademico europeo."
   },
   {

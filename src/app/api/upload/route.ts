@@ -13,10 +13,12 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/webp": "webp",
   "image/avif": "avif",
   "image/gif": "gif",
+  "application/pdf": "pdf",
 };
 
-const ALLOWED_FOLDERS = new Set(["transformations", "blog", "uploads"]);
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_FOLDERS = new Set(["transformations", "blog", "papers", "uploads"]);
+const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_PDF_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 
 export async function POST(request: Request) {
   const denied = await requireAdmin();
@@ -35,14 +37,20 @@ export async function POST(request: Request) {
     const ext = ALLOWED_MIME_TYPES[file.type];
     if (!ext) {
       return NextResponse.json(
-        { error: "Formato non supportato. Usa JPG, PNG, WebP, AVIF o GIF." },
+        { error: "Formato non supportato. Usa JPG, PNG, WebP, AVIF, GIF o PDF." },
         { status: 400 }
       );
     }
 
-    if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
+    const maxBytes = file.type === "application/pdf" ? MAX_PDF_SIZE_BYTES : MAX_IMAGE_SIZE_BYTES;
+    if (file.size === 0 || file.size > maxBytes) {
       return NextResponse.json(
-        { error: "Dimensione file non valida (massimo 10 MB)." },
+        {
+          error:
+            file.type === "application/pdf"
+              ? "Dimensione PDF non valida (massimo 20 MB)."
+              : "Dimensione file non valida (massimo 10 MB).",
+        },
         { status: 400 }
       );
     }

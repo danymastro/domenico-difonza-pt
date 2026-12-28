@@ -51,7 +51,7 @@ const HERO_SOCIALS = [
   },
 ];
 
-export default function AnimatedHero() {
+export default function AnimatedHero({ researchCount = 5 }: { researchCount?: number }) {
   const containerRef = useRef<HTMLElement>(null);
   const [clientCount, setClientCount] = useState(350);
   const [reviewsCount, setReviewsCount] = useState(77);
@@ -222,7 +222,7 @@ export default function AnimatedHero() {
     },
     {
       prefix: "",
-      value: "5",
+      value: String(researchCount),
       label: "Pubblicazioni scientifiche",
       href: "/research",
     },

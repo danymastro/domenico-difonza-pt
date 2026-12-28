@@ -498,13 +498,13 @@ export default function DFDAppBento() {
             {/* Large card with dotted bg */}
             <PanelCard className="md:col-span-2">
               <div
-                className="grid grid-cols-1 items-center gap-8 p-7 md:grid-cols-[1fr_1fr] md:p-12"
+                className="mx-auto grid max-w-5xl grid-cols-1 items-center justify-center gap-6 p-7 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 md:px-14 md:py-12"
                 style={{
                   backgroundImage: "radial-gradient(rgba(60,99,40,0.22) 1px, transparent 1px)",
                   backgroundSize: "18px 18px",
                 }}
               >
-                <div>
+                <div className="max-w-lg">
                   <motion.span
                     initial={{ scale: 0.7, opacity: 0 }}
                     whileInView={{ scale: 1, opacity: 1 }}
@@ -514,16 +514,16 @@ export default function DFDAppBento() {
                   >
                     <Dumbbell className="size-5" />
                   </motion.span>
-                  <h3 className="text-3xl font-semibold leading-[1.05] tracking-tight text-[#171F14] md:text-4xl">
+                  <h3 className="text-3xl font-semibold leading-[1.05] tracking-tight text-[#171F14] md:text-5xl">
                     Allenamento guidato,
                     <br />
                     fatto bene.
                   </h3>
-                  <p className="mt-6 max-w-sm text-sm leading-relaxed text-[#4B5545]">
+                  <p className="mt-5 max-w-md text-sm leading-relaxed text-[#4B5545] md:text-base">
                     Apri il giorno, registra le serie e segui il recupero. Tutto viene salvato nello
                     storico carichi, così alla seduta successiva sai esattamente come progredire.
                   </p>
-                  <div className="mt-6 grid max-w-sm grid-cols-2 gap-2">
+                  <div className="mt-6 grid max-w-md grid-cols-2 gap-2.5">
                     {MODULES.map((m, idx) => (
                       <motion.div
                         key={m.label}
@@ -531,7 +531,7 @@ export default function DFDAppBento() {
                         whileInView={{ opacity: 1, y: 0, scale: 1 }}
                         viewport={{ once: true }}
                         transition={{ duration: 0.45, delay: 0.1 + idx * 0.08, ease: EASE }}
-                        className="flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-sm"
+                        className="flex items-center gap-2.5 rounded-2xl bg-white p-3 shadow-sm"
                       >
                         <m.icon className="size-4 shrink-0 text-[#3C6328]" />
                         <div className="min-w-0">
@@ -548,7 +548,7 @@ export default function DFDAppBento() {
                   whileInView={{ opacity: 1, y: 0, scale: 1 }}
                   viewport={{ once: true, margin: "-40px" }}
                   transition={{ duration: 0.8, ease: EASE }}
-                  className="relative mx-auto w-[240px] md:w-[270px]"
+                  className="relative mx-auto w-[260px] md:mx-0 md:w-[300px]"
                 >
                   <Iphone
                     videoSrc="/app/dfd-app-allenamento.mp4"

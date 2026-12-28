@@ -46,8 +46,12 @@ export async function POST(req: Request) {
       doi: body.doi || "",
       category: body.category || "Biomeccanica",
       keyFindings: body.keyFindings || "",
+      pdfUrl: typeof body.pdfUrl === "string" && body.pdfUrl.trim() ? body.pdfUrl.trim() : undefined,
       imageUrl: body.imageUrl || "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      isFeatured: Boolean(body.isFeatured),
+      color: typeof body.color === "string" && body.color.trim() ? body.color.trim() : undefined,
     });
+    revalidatePath("/");
     revalidatePath("/research");
     revalidatePath(`/research/${newItem.slug}`);
     return NextResponse.json(newItem, { status: 201 });
@@ -97,13 +101,18 @@ export async function PATCH(req: Request) {
     if (typeof body.keyFindings === "string") patch.keyFindings = body.keyFindings.trim();
     if (typeof body.citation === "string") patch.citation = body.citation.trim();
     if (typeof body.pmid === "string") patch.pmid = body.pmid.trim();
-    if (typeof body.pdfUrl === "string") patch.pdfUrl = body.pdfUrl.trim();
+    if (typeof body.pdfUrl === "string") patch.pdfUrl = body.pdfUrl.trim() || undefined;
     if (typeof body.imageUrl === "string") patch.imageUrl = body.imageUrl.trim() || undefined;
+    if (typeof body.isFeatured === "boolean") patch.isFeatured = body.isFeatured;
+    if (body.color !== undefined) {
+      patch.color = typeof body.color === "string" && body.color.trim() ? body.color.trim() : undefined;
+    }
 
     const updated = await updateResearch(id, patch);
     if (!updated) {
       return NextResponse.json({ error: "Pubblicazione non trovata" }, { status: 404 });
     }
+    revalidatePath("/");
     revalidatePath("/research");
     revalidatePath(`/research/${updated.slug}`);
     return NextResponse.json(updated);
@@ -128,6 +137,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "ID mancante" }, { status: 400 });
     }
     const success = await deleteResearch(Number(id));
+    revalidatePath("/");
     revalidatePath("/research");
     return NextResponse.json({ success });
   } catch (err: unknown) {

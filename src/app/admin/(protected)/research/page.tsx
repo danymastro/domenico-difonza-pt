@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Eye, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Eye, FileText, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { ScientificResearch } from "@/lib/types";
+import { ColorPickerField } from "@/components/admin/ColorPickerField";
+import { PdfUploadField } from "@/components/admin/PdfUploadField";
 
 const RESEARCH_CATEGORIES = [
   "Biomeccanica & EMG",
@@ -30,6 +32,10 @@ export default function AdminResearchPage() {
   const [abstract, setAbstract] = useState("");
   const [keyFindings, setKeyFindings] = useState("");
   const [fullContent, setFullContent] = useState("");
+  const [pdfUrl, setPdfUrl] = useState("");
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [color, setColor] = useState("");
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
   const fetchResearch = async () => {
     try {
@@ -74,6 +80,9 @@ export default function AdminResearchPage() {
     setAbstract("");
     setKeyFindings("");
     setFullContent("");
+    setPdfUrl("");
+    setIsFeatured(false);
+    setColor("");
   };
 
   const closeModal = () => {
@@ -98,7 +107,36 @@ export default function AdminResearchPage() {
     setAbstract(item.abstract || "");
     setKeyFindings(item.keyFindings || "");
     setFullContent(item.fullContent || "");
+    setPdfUrl(item.pdfUrl || "");
+    setIsFeatured(Boolean(item.isFeatured));
+    setColor(item.color || "");
     setIsModalOpen(true);
+  };
+
+  const featuredCount = researchList.filter((r) => r.isFeatured).length;
+
+  const handleToggleFeatured = async (item: ScientificResearch) => {
+    const nextVal = !item.isFeatured;
+    if (nextVal && featuredCount >= 5) {
+      alert("Puoi selezionare al massimo 5 articoli in evidenza per la cartella Research Papers.");
+      return;
+    }
+    setTogglingId(item.id);
+    try {
+      const res = await fetch("/api/research", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, isFeatured: nextVal }),
+      });
+      if (res.ok) {
+        await fetchResearch();
+      } else {
+        const err = await res.json();
+        alert(err.error || "Errore nell'aggiornamento.");
+      }
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleTitleChange = (val: string) => {
@@ -137,6 +175,9 @@ export default function AdminResearchPage() {
           abstract,
           keyFindings,
           fullContent,
+          pdfUrl,
+          isFeatured,
+          color,
         }),
       });
 
@@ -189,7 +230,8 @@ export default function AdminResearchPage() {
               Gestione Paper & Ricerche Scientifiche
             </h1>
             <p className="text-xs sm:text-sm text-neutral-500">
-              Registra e gestisci gli studi clinici e le pubblicazioni evidenziate nel portale.
+              Registra e gestisci gli studi clinici. Usa la stella per scegliere i{" "}
+              <strong className="text-neutral-800">{featuredCount}/5</strong> articoli nella cartella &quot;Research Papers&quot;.
             </p>
           </div>
 
@@ -213,6 +255,7 @@ export default function AdminResearchPage() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-neutral-100 text-neutral-400 uppercase font-mono text-[10px]">
+                    <th className="pb-3 w-12 text-center">Top 5</th>
                     <th className="pb-3">Titolo & DOI</th>
                     <th className="pb-3">Journal & Anno</th>
                     <th className="pb-3">Categoria</th>
@@ -223,8 +266,35 @@ export default function AdminResearchPage() {
                 <tbody className="divide-y divide-neutral-100">
                   {researchList.map((item) => (
                     <tr key={item.id} className="hover:bg-neutral-50/50 transition-colors">
+                      <td className="py-4 pr-2 text-center">
+                        <button
+                          type="button"
+                          disabled={togglingId === item.id}
+                          onClick={() => handleToggleFeatured(item)}
+                          title={
+                            item.isFeatured
+                              ? "Rimuovi dalla cartella Research Papers"
+                              : "Aggiungi alla cartella Research Papers (max 5)"
+                          }
+                          className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full border transition-all cursor-pointer disabled:opacity-50 ${
+                            item.isFeatured
+                              ? "border-amber-300 bg-amber-50 text-amber-500"
+                              : "border-neutral-200 bg-white text-neutral-300 hover:border-amber-300 hover:text-amber-400"
+                          }`}
+                        >
+                          <Star className={`h-4 w-4 ${item.isFeatured ? "fill-amber-400" : ""}`} />
+                        </button>
+                      </td>
                       <td className="py-4 pr-4">
-                        <div className="font-bold text-neutral-900 line-clamp-1">{item.title}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-neutral-900 line-clamp-1">{item.title}</span>
+                          {item.pdfUrl && (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700 border border-emerald-200/70">
+                              <FileText className="h-2.5 w-2.5" />
+                              PDF
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[11px] text-neutral-400 font-mono">{item.doi || "No DOI"}</div>
                       </td>
 
@@ -421,6 +491,26 @@ export default function AdminResearchPage() {
                     placeholder="Es: +34% attivazione Latissimus Dorsi con traiettoria fisiologica..."
                     className="w-full px-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs"
                   />
+                </div>
+
+                <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200/80 space-y-4">
+                  <PdfUploadField value={pdfUrl} onChange={setPdfUrl} />
+                  <ColorPickerField label="Colore dorso / etichetta (opzionale)" value={color} onChange={setColor} />
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isFeatured}
+                      onChange={(e) => {
+                        if (e.target.checked && !editingId && featuredCount >= 5) {
+                          alert("Hai già 5 articoli in evidenza. Rimuovine uno dalla stella prima di aggiungerne un altro.");
+                          return;
+                        }
+                        setIsFeatured(e.target.checked);
+                      }}
+                      className="h-4 w-4 rounded border-neutral-300 text-amber-500 focus:ring-amber-400"
+                    />
+                    <span>Mostra nella cartella animata &quot;Research Papers&quot; (max 5)</span>
+                  </label>
                 </div>
 
                 <div>

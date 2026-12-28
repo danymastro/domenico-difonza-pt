@@ -17,7 +17,9 @@ import {
   Utensils,
   Sparkles,
   CalendarCheck,
+  MessageCircle,
 } from "lucide-react";
+import { BOOKING_URL } from "@/lib/constants";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -40,21 +42,24 @@ interface PackageCard {
 
 export function StepByStepCoaching() {
   const outerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [selectedCard, setSelectedCard] = useState<PackageCard | null>(null);
   const [maxTranslate, setMaxTranslate] = useState(0);
 
   useEffect(() => {
     const measure = () => {
-      if (!trackRef.current) return;
-      const pad = window.innerWidth < 768 ? 16 : 48;
-      const overflow = Math.max(0, trackRef.current.scrollWidth - window.innerWidth + pad);
+      const track = trackRef.current;
+      const viewport = viewportRef.current;
+      if (!track || !viewport) return;
+      const overflow = Math.max(0, Math.ceil(track.scrollWidth - viewport.clientWidth));
       setMaxTranslate(overflow);
     };
 
     const rafId = requestAnimationFrame(measure);
     const ro = new ResizeObserver(measure);
     if (trackRef.current) ro.observe(trackRef.current);
+    if (viewportRef.current) ro.observe(viewportRef.current);
     window.addEventListener("resize", measure);
     window.addEventListener("load", measure);
     const t = setTimeout(measure, 300);
@@ -68,12 +73,10 @@ export function StepByStepCoaching() {
     };
   }, []);
 
-  // Keep any downstream ScrollTrigger measurements aligned after sticky height updates
+  // Keep any downstream ScrollTrigger measurements aligned after height updates
   useEffect(() => {
-    if (maxTranslate > 0) {
-      ScrollTrigger.refresh();
-    }
-  }, [maxTranslate]);
+    ScrollTrigger.refresh();
+  }, [maxTranslate, selectedCard]);
 
   const { scrollYProgress } = useScroll({
     target: outerRef,
@@ -88,19 +91,22 @@ export function StepByStepCoaching() {
 
   const trackX = useTransform(smoothProgress, [0, 1], [0, -maxTranslate]);
 
+  const handleSelectCard = (card: PackageCard) => {
+    setSelectedCard(card);
+  };
+
   useEffect(() => {
     if (selectedCard) {
       document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = "";
     }
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelectedCard(null);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [selectedCard]);
@@ -113,13 +119,13 @@ export function StepByStepCoaching() {
         className="scroll-mt-16 relative z-10 bg-[#FAFAFA] border-b border-black/[0.06]"
         style={maxTranslate > 0 ? { height: `calc(100svh + ${maxTranslate}px)` } : undefined}
       >
-        <section className="sticky top-16 sm:top-[72px] flex h-[calc(100svh-64px)] sm:h-[calc(100svh-72px)] flex-col justify-center overflow-hidden py-3 sm:py-8 md:py-10">
+        <section className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-16 pb-3 sm:pt-[76px] sm:pb-6 md:pb-8">
           {/* 1. Header Centered */}
-          <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 mb-3 sm:mb-6 md:mb-7">
-            <h2 className="text-[1.4rem] leading-[1.15] sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#111111] font-sans mb-2 sm:mb-3">
+          <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 mb-3 sm:mb-5 md:mb-6">
+            <h2 className="text-[1.72rem] leading-[1.12] sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#111111] font-sans mb-2 sm:mb-3">
               Un percorso dove ti seguiamo{" "}
               <PointerHighlight
-                containerClassName="inline-block align-baseline mx-1.5 my-0.5 sm:my-1"
+                containerClassName="inline-block align-baseline mx-1 sm:mx-1.5 my-0.5 sm:my-1"
                 rectangleClassName="border-2 border-emerald-500 bg-emerald-500/10 rounded-2xl"
                 pointerClassName="text-emerald-600 h-5 w-5 sm:h-6 sm:w-6 fill-emerald-600 drop-shadow-md"
               >
@@ -130,7 +136,7 @@ export function StepByStepCoaching() {
               verso il tuo obiettivo.
             </h2>
 
-            <p className="text-xs sm:text-lg md:text-xl text-neutral-600 font-normal leading-relaxed max-w-3xl mx-auto font-sans line-clamp-3 sm:line-clamp-none">
+            <p className="text-[12.5px] sm:text-base md:text-lg text-neutral-600 font-normal leading-snug sm:leading-relaxed max-w-3xl mx-auto font-sans">
               Ogni percorso parte dalla persona, non dal programma. Lavoriamo su allenamento personalizzato,
               educazione alimentare, postura, prestazione e longevity:{" "}
               <strong className="text-neutral-900 font-semibold">
@@ -141,17 +147,21 @@ export function StepByStepCoaching() {
 
           {/* 2. Horizontally-Scrolled Packages Track (driven by vertical scroll on mobile & desktop) */}
           <div className="w-full bg-[#FAFAFA]">
-            <div className="overflow-hidden">
+            <div ref={viewportRef} className="w-full overflow-hidden">
               <motion.div
                 ref={trackRef}
                 style={{ x: trackX, width: "max-content" }}
-                className="flex items-stretch gap-4 sm:gap-6 px-4 sm:px-8 md:pl-16 md:pr-28 will-change-transform"
+                className="flex items-stretch gap-4 sm:gap-6 px-4 sm:px-8 md:px-12 will-change-transform"
               >
-                {packageCards.map((card) => (
+                {packageCards.map((card) => {
+                  const isSelected = selectedCard?.id === card.id;
+                  return (
                   <div
                     key={card.id}
-                    onClick={() => setSelectedCard(card)}
-                    className="group relative w-[82vw] max-w-[330px] sm:w-[360px] sm:max-w-none md:w-[400px] lg:w-[440px] h-[330px] sm:h-[440px] md:h-[490px] rounded-[28px] sm:rounded-[38px] overflow-hidden cursor-pointer shadow-lg hover:shadow-2xl transition-shadow duration-300 select-none shrink-0 flex flex-col justify-between p-5 sm:p-8 bg-neutral-900 border border-black/10"
+                    onClick={() => handleSelectCard(card)}
+                    className={`group relative w-[76vw] max-w-[295px] sm:w-[350px] sm:max-w-none md:w-[380px] lg:w-[410px] h-[375px] sm:h-[430px] md:h-[465px] rounded-[28px] sm:rounded-[36px] overflow-hidden cursor-pointer shadow-lg hover:shadow-2xl transition-all duration-300 select-none shrink-0 flex flex-col justify-between p-5 sm:p-7 bg-neutral-900 border ${
+                      isSelected ? "border-emerald-400 ring-2 ring-emerald-400/50" : "border-black/10"
+                    }`}
                   >
                     {/* Background Photo — eager/priority so images are always ready before reveal */}
                     <Image
@@ -179,14 +189,14 @@ export function StepByStepCoaching() {
                       <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-white/75 mb-1 sm:mb-1.5 font-sans">
                         {card.specialist}
                       </p>
-                      <h3 className="text-xl sm:text-3xl font-extrabold text-white leading-tight font-sans mb-1.5 sm:mb-2 drop-shadow-sm">
+                      <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-white leading-tight font-sans mb-1.5 sm:mb-2 drop-shadow-sm">
                         {card.title}
                       </h3>
-                      <p className="text-xs sm:text-sm text-neutral-200 line-clamp-2 leading-relaxed font-sans mb-3 sm:mb-5 font-normal">
+                      <p className="text-xs sm:text-sm text-neutral-200 line-clamp-3 leading-relaxed font-sans mb-3 sm:mb-4 font-normal">
                         {card.subtitle}
                       </p>
 
-                      <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-white/15">
+                      <div className="flex items-center justify-between pt-3 sm:pt-3.5 border-t border-white/15">
                         <span className="text-xs font-semibold text-white/90 group-hover:text-white transition-colors font-sans flex items-center gap-1.5">
                           <span>Scopri cosa include</span>
                           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
@@ -197,10 +207,11 @@ export function StepByStepCoaching() {
                       </div>
                     </div>
                   </div>
-                ))}
+                );
+                })}
 
-                {/* Final Card: Dedicated App & Consultation CTA */}
-                <div className="relative w-[82vw] max-w-[330px] sm:w-[360px] sm:max-w-none md:w-[400px] lg:w-[440px] h-[330px] sm:h-[440px] md:h-[490px] rounded-[28px] sm:rounded-[38px] overflow-hidden shadow-xl select-none shrink-0 flex flex-col justify-end p-5 sm:p-8 bg-gradient-to-br from-[#18181B] via-[#141414] to-black border border-white/10 text-white">
+                {/* Final Card: Dedicated App & Contact CTA */}
+                <div className="relative w-[76vw] max-w-[295px] sm:w-[350px] sm:max-w-none md:w-[380px] lg:w-[410px] h-[375px] sm:h-[430px] md:h-[465px] rounded-[28px] sm:rounded-[36px] overflow-hidden shadow-xl select-none shrink-0 flex flex-col justify-end p-5 sm:p-7 bg-gradient-to-br from-[#18181B] via-[#141414] to-black border border-white/10 text-white">
                   <div className="relative z-20">
                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 mb-3 sm:mb-5">
                       <Smartphone className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -209,17 +220,19 @@ export function StepByStepCoaching() {
                       Non sai quale percorso scegliere?
                     </h3>
                     <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-sans mb-4 sm:mb-6">
-                      Prenota una consulenza conoscitiva diretta: analizziamo i tuoi obiettivi e definiamo insieme la strada più adatta, in studio a Campobasso o online.
+                      Scrivici per sapere qual è il percorso più adatto a te.
                     </p>
                     <div className="flex flex-wrap gap-2.5 sm:gap-3">
-                      <Link
-                        href="#contatti"
+                      <a
+                        href="https://wa.me/393279299744?text=Ciao%20DFD%20Studio%2C%20vorrei%20sapere%20qual%20%C3%A8%20il%20percorso%20pi%C3%B9%20adatto%20a%20me."
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/25 hover:scale-105 active:scale-95"
                       >
-                        <CalendarCheck className="w-4 h-4" />
-                        <span>Prenota una consulenza</span>
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Scrivici su WhatsApp</span>
                         <ArrowRight className="w-4 h-4" />
-                      </Link>
+                      </a>
                       <Link
                         href="/app"
                         className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3.5 rounded-full bg-white/10 text-white font-bold text-[11px] sm:text-xs uppercase tracking-wider hover:bg-white/20 transition-all border border-white/15"
@@ -254,10 +267,13 @@ export function StepByStepCoaching() {
         </section>
       </div>
 
-      {/* 3. Fullscreen Package Detail Modal (NO PRICES) */}
+      {/* 3. Fullscreen Package Detail Modal (fixed, properly scrollable with Lenis) */}
       <AnimatePresence>
         {selectedCard && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div
+            data-lenis-prevent
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-hidden"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -271,10 +287,11 @@ export function StepByStepCoaching() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 20 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              className="relative z-10 w-full max-w-3xl bg-white rounded-[32px] sm:rounded-[36px] shadow-2xl overflow-hidden border border-black/10 my-8 max-h-[90vh] flex flex-col"
+              data-lenis-prevent
+              className="relative z-10 w-full max-w-3xl bg-white rounded-[32px] sm:rounded-[36px] shadow-2xl overflow-hidden border border-black/10 max-h-[90svh] flex flex-col"
             >
               {/* Modal Header */}
-              <div className="relative h-56 sm:h-64 w-full shrink-0 overflow-hidden">
+              <div className="relative h-52 sm:h-64 w-full shrink-0 overflow-hidden">
                 <Image
                   src={selectedCard.src}
                   alt={selectedCard.title}
@@ -286,7 +303,7 @@ export function StepByStepCoaching() {
                 <button
                   type="button"
                   onClick={() => setSelectedCard(null)}
-                  className="absolute top-5 right-5 w-10 h-10 rounded-full bg-black/50 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-colors shadow-lg z-20 cursor-pointer"
+                  className="absolute top-5 right-5 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-colors shadow-lg z-20 cursor-pointer"
                   aria-label="Chiudi dettaglio"
                 >
                   <X className="w-5 h-5" />
@@ -304,8 +321,13 @@ export function StepByStepCoaching() {
                 </div>
               </div>
 
-              {/* Modal Body Content */}
-              <div className="p-6 sm:p-8 overflow-y-auto font-sans space-y-6">
+              {/* Modal Scrollable Body Content */}
+              <div
+                data-lenis-prevent
+                onWheel={(e) => e.stopPropagation()}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-6 sm:p-8 font-sans space-y-6"
+                style={{ WebkitOverflowScrolling: "touch" }}
+              >
                 {selectedCard.content}
 
                 <div className="pt-5 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -313,12 +335,14 @@ export function StepByStepCoaching() {
                     Disponibile sia online che in presenza presso lo studio di Campobasso.
                   </p>
                   <a
-                    href="#contatti"
-                    onClick={() => setSelectedCard(null)}
+                    href={BOOKING_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/25"
                   >
                     <CalendarCheck className="w-4 h-4" />
-                    <span>Prenota questo percorso</span>
+                    <span>Prenota il tuo percorso</span>
+                    <ArrowUpRight className="w-4 h-4" />
                   </a>
                 </div>
               </div>

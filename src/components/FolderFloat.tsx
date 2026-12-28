@@ -71,14 +71,14 @@ const layout = (
   sizes: Array<{ w: number; h: number } | null>,
   isMobile: boolean = false
 ) => {
+  if (isMobile) {
+    return list.map((_, i) => ({
+      x: 0,
+      y: -lift - 42 - i * 86,
+      r: 0,
+    }));
+  }
   if (list.length === 3) {
-    if (isMobile) {
-      return [
-        { x: 0, y: -lift - 55, r: 0 },
-        { x: 0, y: -lift - 145, r: 0 },
-        { x: 0, y: -lift - 235, r: 0 }
-      ];
-    }
     const offset = Math.max(285, spread * 0.9);
     return [
       { x: -offset, y: -lift - 85, r: -2 },
@@ -188,7 +188,11 @@ export default function FolderFloat({
     drift: number;
     reduce: boolean;
   }>({ onSelect, onOpenChange, drift, reduce: false });
-  latest.current = { onSelect, onOpenChange, drift, reduce: false };
+  useEffect(() => {
+    latest.current.onSelect = onSelect;
+    latest.current.onOpenChange = onOpenChange;
+    latest.current.drift = drift;
+  }, [onSelect, onOpenChange, drift]);
   const popTimer = useRef<NodeJS.Timeout | number | undefined>(undefined);
   const liveTimer = useRef<NodeJS.Timeout | number | undefined>(undefined);
 
@@ -219,8 +223,8 @@ export default function FolderFloat({
       );
     };
     measure();
-    if (typeof document !== 'undefined' && (document as any).fonts?.ready) {
-      (document as any).fonts.ready.then(measure);
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.ready.then(measure);
     }
   }, [n, labelsKey]);
 
@@ -272,7 +276,7 @@ export default function FolderFloat({
         frictionAir: 0.08,
         inertia: Infinity
       });
-      (b as any).plugin = { phase: jitter(i) * Math.PI * 2 };
+      (b as Matter.Body & { plugin?: { phase: number } }).plugin = { phase: jitter(i) * Math.PI * 2 };
       return b;
     });
     const T = 80;
@@ -304,7 +308,7 @@ export default function FolderFloat({
       const k = latest.current.drift * 0.00005 * Math.min(1, t / 2);
       s.bodies.forEach((b, i) => {
         if (s.drag && s.drag.i === i) return;
-        const ph = (b as any).plugin.phase;
+        const ph = (b as Matter.Body & { plugin?: { phase: number } }).plugin?.phase ?? 0;
         Body.applyForce(b, b.position, {
           x: Math.sin(t * 0.9 + ph) * k * b.mass,
           y: Math.cos(t * 1.3 + ph * 1.7) * k * b.mass
@@ -337,9 +341,12 @@ export default function FolderFloat({
   useEffect(() => {
     if (liveTimer.current) clearTimeout(liveTimer.current);
     if (!open || !physics || latest.current.reduce) {
-      if (!open) stopPhysics();
-      else if (!physics) stopPhysics();
-      return undefined;
+      if (!open || !physics) {
+        liveTimer.current = setTimeout(stopPhysics, 0);
+      }
+      return () => {
+        if (liveTimer.current) clearTimeout(liveTimer.current);
+      };
     }
     liveTimer.current = setTimeout(startPhysics, openDuration + (n - 1) * stagger + 80);
     return () => {
@@ -440,11 +447,17 @@ export default function FolderFloat({
       data-live={live ? '' : undefined}
       data-physics={physics ? '' : undefined}
       data-trigger={trigger}
-      onPointerEnter={hover ? () => set(true) : undefined}
+      onPointerEnter={
+        hover
+          ? e => {
+              if (e.pointerType === 'mouse') set(true);
+            }
+          : undefined
+      }
       onPointerLeave={
         hover
-          ? () => {
-              if (!world.current.drag) set(false);
+          ? e => {
+              if (e.pointerType === 'mouse' && !world.current.drag) set(false);
             }
           : undefined
       }

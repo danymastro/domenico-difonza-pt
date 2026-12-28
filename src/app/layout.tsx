@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="it" className="scroll-smooth">
+    <html lang="it">
       <body
         className={`${inter.variable} font-sans antialiased bg-[#FAFAFA] text-[#111111] selection:bg-neutral-200 selection:text-black`}
       >

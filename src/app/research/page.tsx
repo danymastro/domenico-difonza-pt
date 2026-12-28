@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { ArrowUpRight, Award, BookOpen, GraduationCap, Microscope, Search, Globe, ShieldCheck } from "lucide-react";
+import { GraduationCap, Search } from "lucide-react";
 import { ScientificResearch } from "@/lib/types";
-import { ResearchPaperCard } from "@/components/ResearchPaperCard";
+import { ResearchBookshelf } from "@/components/ResearchBookshelf";
+import { ResearchOrbitGraphic } from "@/components/ResearchOrbitGraphic";
 import ConferencesSection from "@/components/ConferencesSection";
 import { ResearchFolderShowcase } from "@/components/ResearchFolderShowcase";
 
@@ -14,16 +14,22 @@ export default function ResearchArchivePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/research")
       .then((res) => res.json())
       .then((data) => {
-        setResearchList(data);
-        setLoading(false);
+        if (active) {
+          setResearchList(Array.isArray(data) ? data : []);
+          setLoading(false);
+        }
       })
       .catch((err) => {
         console.error("Error fetching research:", err);
-        setLoading(false);
+        if (active) setLoading(false);
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filteredResearch = researchList.filter((item) => {
@@ -38,35 +44,37 @@ export default function ResearchArchivePage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pt-28 pb-24">
-      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
-        
+    <div className="relative min-h-screen overflow-x-clip bg-[#FAFAFA] pt-28 pb-24">
+      {/* Desktop-only top-right quarter-circle motion graphic with university/journal logos */}
+      <ResearchOrbitGraphic />
+
+      <div className="relative z-10 max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header with Academic Credibility */}
         <div className="max-w-3xl mb-12">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-800 text-xs font-bold uppercase tracking-wider mb-4 border border-blue-200/60 font-sans">
             <GraduationCap className="w-4 h-4 text-blue-600" />
-            Attività Accademica & Peer-Reviewed
+            Attività Accademica &amp; Peer-Reviewed
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-[#111111] leading-tight mb-4 font-sans">
-            Ricerche Scientifiche & Pubblicazioni
+            Ricerche Scientifiche &amp; Pubblicazioni
           </h1>
           <p className="text-lg text-neutral-600 font-sans leading-relaxed">
-            Archivio degli studi clinici indicizzati, indagini elettromiografiche (sEMG) e revisioni sistematiche condotte dal Dott. Domenico Di Fonza in collaborazione con atenei italiani e internazionali.
+            Archivio degli studi scientifici condotti dal Dott. Domenico Di Fonza con l&apos;Università degli Studi del Molise e in collaborazione con altri atenei italiani e internazionali.
           </p>
         </div>
 
         {/* Academic Stats Bento Row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-12">
-          <div className="bg-white rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
+          <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
             <div className="text-3xl sm:text-4xl font-black text-[#111111] mb-1 font-mono">
               {researchList.length || 5}
             </div>
             <div className="text-xs font-bold text-neutral-500 uppercase tracking-wider font-sans">
-              5 Articoli Scientifici
+              {researchList.length || 5} Articoli Scientifici
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
+          <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
             <div className="text-3xl sm:text-4xl font-black text-blue-600 mb-1 font-mono">
               Columbia
             </div>
@@ -75,16 +83,16 @@ export default function ResearchArchivePage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
-            <div className="text-2xl sm:text-3xl font-black text-emerald-600 mb-1 font-mono">
+          <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
+            <div className="text-3xl sm:text-4xl font-black text-emerald-600 mb-1 font-mono">
               Ricerca
             </div>
             <div className="text-xs font-bold text-neutral-500 uppercase tracking-wider font-sans">
-              Ricerca scientifica in scienze motorie e sportive
+              Scienze motorie e sportive
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
+          <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 border border-neutral-200/80 shadow-sm">
             <div className="text-3xl sm:text-4xl font-black text-[#111111] mb-1 font-mono">
               UniMol
             </div>
@@ -94,7 +102,7 @@ export default function ResearchArchivePage() {
           </div>
         </div>
 
-        {/* Search Bar (no category filter, full list shown directly) */}
+        {/* Search Bar */}
         <div className="flex items-center justify-end mb-8">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -108,41 +116,24 @@ export default function ResearchArchivePage() {
           </div>
         </div>
 
-        {/* Research Papers Grid */}
+        {/* Bookshelf Effect (replaces old grid) */}
         {loading ? (
-          <div className="py-20 text-center text-neutral-400 font-medium font-sans">Caricamento pubblicazioni scientifiche...</div>
+          <div className="py-20 text-center text-neutral-400 font-medium font-sans">
+            Caricamento pubblicazioni scientifiche...
+          </div>
         ) : filteredResearch.length === 0 ? (
           <div className="bg-white rounded-[32px] p-12 text-center border border-neutral-200/80 shadow-sm my-8">
-            <p className="text-neutral-500 font-medium font-sans">Nessuno studio trovato con i criteri di ricerca attuali.</p>
+            <p className="text-neutral-500 font-medium font-sans">
+              Nessuno studio trovato con i criteri di ricerca attuali.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
-            {filteredResearch.map((paper) => (
-              <ResearchPaperCard
-                key={paper.id}
-                category={paper.category}
-                year={String(paper.year || 2025)}
-                journal={paper.journal || "Journal of Functional Morphology and Kinesiology"}
-                volume={paper.volume}
-                doi={paper.doi || "doi: 10.3390/jfmk"}
-                doiUrl={paper.doiUrl}
-                pubmedId={paper.pmid}
-                citation={paper.citation}
-                title={paper.title}
-                authors={paper.authors}
-                affiliation="Dipartimento di Medicina e Scienze della Salute • Università del Molise"
-                abstract={paper.abstract}
-                pdfUrl={paper.pdfUrl}
-                downloadUrl={`/research/${paper.slug}`}
-              />
-            ))}
-          </div>
+          <ResearchBookshelf papers={filteredResearch} />
         )}
-
       </div>
 
-      {/* Interactive iOS FolderFloat Component with 5 papers */}
-      <section className="py-20 md:py-28 px-4 sm:px-6 max-w-[1480px] mx-auto border-t border-black/[0.06] mt-12">
+      {/* Interactive iOS FolderFloat Component with up to 5 featured papers */}
+      <section className="relative z-10 py-20 md:py-28 px-4 sm:px-6 max-w-[1480px] mx-auto border-t border-black/[0.06] mt-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
             <div className="text-xs font-mono font-bold text-emerald-700 uppercase tracking-wider mb-2">
@@ -153,7 +144,7 @@ export default function ResearchArchivePage() {
             </h2>
           </div>
         </div>
-        <ResearchFolderShowcase />
+        <ResearchFolderShowcase papers={researchList} />
       </section>
 
       {/* Embedded Portfolio Scientifico / Congressi & Conferenze */}

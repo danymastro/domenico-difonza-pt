@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Clock, FileText, FlaskConical, GraduationCap, HelpCircle, MessageSquare, Phone, Plus, Sparkles, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Award, BookOpen, Clock, FileText, FlaskConical, GraduationCap, HelpCircle, MessageSquare, Phone, Plus, Sparkles, TrendingUp, Users } from "lucide-react";
 import { BlogPost, ContactMessage, ScientificResearch, PhysicalTransformation } from "@/lib/types";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
@@ -322,6 +322,17 @@ export default function AdminDashboard() {
                   <div className="flex items-center gap-3">
                     <FlaskConical className="w-4 h-4 text-blue-600" />
                     <span>Gestione Paper Scientifici ({research.length})</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
+                </Link>
+
+                <Link
+                  href="/admin/conferences"
+                  className="flex items-center justify-between p-3.5 rounded-2xl bg-neutral-50 hover:bg-neutral-100/80 transition-colors text-xs font-semibold text-neutral-800"
+                >
+                  <div className="flex items-center gap-3">
+                    <Award className="w-4 h-4 text-emerald-600" />
+                    <span>Gestione Congressi &amp; Conferenze</span>
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
                 </Link>

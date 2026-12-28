@@ -105,11 +105,11 @@ export default function AppPresentationPage() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease: EASE, delay: 0.16 }}
-              className="max-w-3xl text-5xl font-semibold leading-[1.02] tracking-tight text-white sm:text-6xl md:text-8xl"
+              className="max-w-4xl text-4xl font-semibold leading-[1.06] tracking-tight text-white sm:text-6xl md:text-7xl"
             >
-              Il tuo coach,
+              Tutto quello di cui hai bisogno
               <br />
-              sempre in tasca.
+              all&apos;interno di un&apos;app.
             </motion.h1>
 
             <motion.p

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Mail, MapPin, MessageCircle } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, Mail, MapPin, MessageCircle } from "lucide-react";
 import { InstagramIcon } from "./ui/icons";
+import { BOOKING_URL } from "@/lib/constants";
 
 export function Footer() {
   const pathname = usePathname();
@@ -51,6 +52,17 @@ export function Footer() {
                 >
                   <MessageCircle className="h-4 w-4" />
                   <span>Scrivici su WhatsApp</span>
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+
+                <a
+                  href={BOOKING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-7 py-4 font-sans text-sm font-bold text-[#111111] shadow-lg shadow-black/20 transition-all hover:scale-[1.02] hover:bg-neutral-100 active:scale-[0.98] sm:w-auto sm:text-base"
+                >
+                  <CalendarCheck className="h-4 w-4 text-emerald-700" />
+                  <span>Prenota il tuo appuntamento</span>
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>
 

@@ -20,9 +20,26 @@ import {
   AcademicDegree,
   ProfessionalService,
   BioProfile,
+  BioPillar,
+  BioLogo,
   FaqItem,
   TransformationStat,
 } from "./types";
+
+const DEFAULT_BIO_BADGE = "Biografia & Profilo Accademico";
+const DEFAULT_BIO_PHOTO = "/studio/hero.jpg";
+const DEFAULT_BIO_PILLARS: BioPillar[] = [
+  { label: "Dottorato", value: "UniMol · PhD" },
+  { label: "Visiting Scholar", value: "Columbia · NYC" },
+  { label: "Pubblicazioni", value: "Internazionali" },
+  { label: "Clienti seguiti", value: "+350 Persone" },
+];
+const DEFAULT_BIO_LOGOS: BioLogo[] = [
+  { src: "/logos/unimol.svg", alt: "Università del Molise" },
+  { src: "/logos/columbia.svg", alt: "Columbia University" },
+  { src: "/logos/awf-warsaw.png", alt: "AWF Warszawa" },
+  { src: "/logos/ecss-logo.png", alt: "ECSS" },
+];
 
 interface D1Env {
   DB?: D1Database;
@@ -33,7 +50,7 @@ let researchStore: ScientificResearch[] = [...initialResearch];
 let blogStore: BlogPost[] = [...initialBlogPosts];
 let contactStore: ContactMessage[] = [...initialContacts];
 let transformationStore: PhysicalTransformation[] = [...initialTransformations];
-const conferenceStore: ConferencePresentation[] = [...initialConferences];
+let conferenceStore: ConferencePresentation[] = [...initialConferences];
 let bioProfileStore: BioProfile = { ...initialBioProfile };
 let academicStore: AcademicDegree[] = [...academicBioData];
 let faqStore: FaqItem[] = [...initialFaqs];
@@ -46,12 +63,41 @@ async function getDB(): Promise<D1Database | null> {
     const db = (env as unknown as D1Env).DB;
     if (!db) return null;
     if (!d1SeededInIsolate) {
+      await ensureSchemaUpgrades(db);
       await ensureSeeded(db);
       d1SeededInIsolate = true;
     }
     return db;
   } catch {
     return null;
+  }
+}
+
+async function ensureSchemaUpgrades(db: D1Database): Promise<void> {
+  const alters = [
+    "ALTER TABLE research ADD COLUMN is_featured INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE research ADD COLUMN color TEXT",
+    "ALTER TABLE conferences ADD COLUMN color TEXT",
+    "ALTER TABLE academic_timeline ADD COLUMN color TEXT",
+    "ALTER TABLE transformations ADD COLUMN before_pos_x REAL NOT NULL DEFAULT 50",
+    "ALTER TABLE transformations ADD COLUMN before_pos_y REAL NOT NULL DEFAULT 50",
+    "ALTER TABLE transformations ADD COLUMN before_zoom REAL NOT NULL DEFAULT 1",
+    "ALTER TABLE transformations ADD COLUMN after_pos_x REAL NOT NULL DEFAULT 50",
+    "ALTER TABLE transformations ADD COLUMN after_pos_y REAL NOT NULL DEFAULT 50",
+    "ALTER TABLE transformations ADD COLUMN after_zoom REAL NOT NULL DEFAULT 1",
+    "ALTER TABLE bio_profile ADD COLUMN photo_url TEXT",
+    "ALTER TABLE bio_profile ADD COLUMN badge_label TEXT",
+    "ALTER TABLE bio_profile ADD COLUMN pillars_json TEXT",
+    "ALTER TABLE bio_profile ADD COLUMN logos_json TEXT",
+    "ALTER TABLE academic_timeline ADD COLUMN logo_url TEXT",
+    "ALTER TABLE conferences ADD COLUMN logo_url TEXT",
+  ];
+  for (const sql of alters) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Column already exists
+    }
   }
 }
 
@@ -233,6 +279,8 @@ interface ResearchRow {
   pmid: string | null;
   pdf_url: string | null;
   image_url: string | null;
+  is_featured?: number | null;
+  color?: string | null;
   created_at: string;
 }
 
@@ -255,6 +303,8 @@ function mapResearch(row: ResearchRow): ScientificResearch {
     pmid: row.pmid ?? undefined,
     pdfUrl: row.pdf_url ?? undefined,
     imageUrl: row.image_url ?? undefined,
+    isFeatured: row.is_featured === 1,
+    color: row.color ?? undefined,
     createdAt: row.created_at,
   };
 }
@@ -291,8 +341,8 @@ export async function addResearch(
   const result = await db
     .prepare(
       `INSERT INTO research
-       (title, slug, abstract, full_content, authors, journal, year, volume, doi, doi_url, category, key_findings, citation, pmid, pdf_url, image_url, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       (title, slug, abstract, full_content, authors, journal, year, volume, doi, doi_url, category, key_findings, citation, pmid, pdf_url, image_url, is_featured, color, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       item.title,
@@ -311,6 +361,8 @@ export async function addResearch(
       item.pmid ?? null,
       item.pdfUrl ?? null,
       item.imageUrl ?? null,
+      item.isFeatured ? 1 : 0,
+      item.color ?? null,
       createdAt
     )
     .run();
@@ -344,6 +396,8 @@ export async function updateResearch(
       pmid: item.pmid !== undefined ? item.pmid : existing.pmid,
       pdfUrl: item.pdfUrl !== undefined ? item.pdfUrl : existing.pdfUrl,
       imageUrl: item.imageUrl !== undefined ? item.imageUrl : existing.imageUrl,
+      isFeatured: item.isFeatured !== undefined ? item.isFeatured : existing.isFeatured,
+      color: item.color !== undefined ? item.color : existing.color,
     };
     if (researchStore.some((r) => r.id !== id && r.slug === merged.slug)) {
       throw new Error("Esiste già un paper con questo slug URL");
@@ -377,12 +431,14 @@ export async function updateResearch(
     pmid: item.pmid !== undefined ? item.pmid : existing.pmid,
     pdfUrl: item.pdfUrl !== undefined ? item.pdfUrl : existing.pdfUrl,
     imageUrl: item.imageUrl !== undefined ? item.imageUrl : existing.imageUrl,
+    isFeatured: item.isFeatured !== undefined ? item.isFeatured : existing.isFeatured,
+    color: item.color !== undefined ? item.color : existing.color,
   };
 
   await db
     .prepare(
       `UPDATE research
-       SET title = ?, slug = ?, abstract = ?, full_content = ?, authors = ?, journal = ?, year = ?, volume = ?, doi = ?, doi_url = ?, category = ?, key_findings = ?, citation = ?, pmid = ?, pdf_url = ?, image_url = ?
+       SET title = ?, slug = ?, abstract = ?, full_content = ?, authors = ?, journal = ?, year = ?, volume = ?, doi = ?, doi_url = ?, category = ?, key_findings = ?, citation = ?, pmid = ?, pdf_url = ?, image_url = ?, is_featured = ?, color = ?
        WHERE id = ?`
     )
     .bind(
@@ -402,6 +458,8 @@ export async function updateResearch(
       merged.pmid ?? null,
       merged.pdfUrl ?? null,
       merged.imageUrl ?? null,
+      merged.isFeatured ? 1 : 0,
+      merged.color ?? null,
       id
     )
     .run();
@@ -434,15 +492,12 @@ interface ConferenceRow {
   topic: string;
   badge: string;
   international: number;
+  color?: string | null;
+  logo_url?: string | null;
 }
 
-export async function getConferences(): Promise<ConferencePresentation[]> {
-  const db = await getDB();
-  if (!db) return conferenceStore;
-  const { results } = await db
-    .prepare("SELECT * FROM conferences ORDER BY id ASC")
-    .all<ConferenceRow>();
-  return results.map((r) => ({
+function mapConference(r: ConferenceRow): ConferencePresentation {
+  return {
     id: r.id,
     title: r.title,
     event: r.event,
@@ -454,7 +509,134 @@ export async function getConferences(): Promise<ConferencePresentation[]> {
     topic: r.topic,
     badge: r.badge,
     international: r.international === 1,
-  }));
+    color: r.color ?? undefined,
+    logoUrl: r.logo_url ?? undefined,
+  };
+}
+
+export async function getConferences(): Promise<ConferencePresentation[]> {
+  const db = await getDB();
+  if (!db) return conferenceStore;
+  const { results } = await db
+    .prepare("SELECT * FROM conferences ORDER BY id ASC")
+    .all<ConferenceRow>();
+  return results.map(mapConference);
+}
+
+export async function addConference(
+  item: Omit<ConferencePresentation, "id">
+): Promise<ConferencePresentation> {
+  const db = await getDB();
+  if (!db) {
+    const created: ConferencePresentation = { ...item, id: Date.now() };
+    conferenceStore.push(created);
+    return created;
+  }
+  const res = await db
+    .prepare(
+      `INSERT INTO conferences (title, event, edition, date, location, type, authors, topic, badge, international, color, logo_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      item.title,
+      item.event,
+      item.edition,
+      item.date,
+      item.location,
+      item.type,
+      item.authors,
+      item.topic,
+      item.badge,
+      item.international ? 1 : 0,
+      item.color ?? null,
+      item.logoUrl ?? null
+    )
+    .run();
+  return { ...item, id: Number(res.meta.last_row_id) };
+}
+
+export async function updateConference(
+  id: number,
+  item: Partial<Omit<ConferencePresentation, "id">>
+): Promise<ConferencePresentation | null> {
+  const db = await getDB();
+  if (!db) {
+    const idx = conferenceStore.findIndex((c) => c.id === id);
+    if (idx === -1) return null;
+    const existing = conferenceStore[idx];
+    const merged: ConferencePresentation = {
+      ...existing,
+      title: item.title !== undefined ? item.title : existing.title,
+      event: item.event !== undefined ? item.event : existing.event,
+      edition: item.edition !== undefined ? item.edition : existing.edition,
+      date: item.date !== undefined ? item.date : existing.date,
+      location: item.location !== undefined ? item.location : existing.location,
+      type: item.type !== undefined ? item.type : existing.type,
+      authors: item.authors !== undefined ? item.authors : existing.authors,
+      topic: item.topic !== undefined ? item.topic : existing.topic,
+      badge: item.badge !== undefined ? item.badge : existing.badge,
+      international: item.international !== undefined ? item.international : existing.international,
+      color: item.color !== undefined ? item.color : existing.color,
+      logoUrl: item.logoUrl !== undefined ? item.logoUrl : existing.logoUrl,
+    };
+    conferenceStore[idx] = merged;
+    return merged;
+  }
+  const row = await db
+    .prepare("SELECT * FROM conferences WHERE id = ?")
+    .bind(id)
+    .first<ConferenceRow>();
+  if (!row) return null;
+  const existing = mapConference(row);
+  const merged: ConferencePresentation = {
+    ...existing,
+    title: item.title !== undefined ? item.title : existing.title,
+    event: item.event !== undefined ? item.event : existing.event,
+    edition: item.edition !== undefined ? item.edition : existing.edition,
+    date: item.date !== undefined ? item.date : existing.date,
+    location: item.location !== undefined ? item.location : existing.location,
+    type: item.type !== undefined ? item.type : existing.type,
+    authors: item.authors !== undefined ? item.authors : existing.authors,
+    topic: item.topic !== undefined ? item.topic : existing.topic,
+    badge: item.badge !== undefined ? item.badge : existing.badge,
+    international: item.international !== undefined ? item.international : existing.international,
+    color: item.color !== undefined ? item.color : existing.color,
+    logoUrl: item.logoUrl !== undefined ? item.logoUrl : existing.logoUrl,
+  };
+  await db
+    .prepare(
+      `UPDATE conferences
+       SET title = ?, event = ?, edition = ?, date = ?, location = ?, type = ?, authors = ?, topic = ?, badge = ?, international = ?, color = ?, logo_url = ?
+       WHERE id = ?`
+    )
+    .bind(
+      merged.title,
+      merged.event,
+      merged.edition,
+      merged.date,
+      merged.location,
+      merged.type,
+      merged.authors,
+      merged.topic,
+      merged.badge,
+      merged.international ? 1 : 0,
+      merged.color ?? null,
+      merged.logoUrl ?? null,
+      id
+    )
+    .run();
+  return merged;
+}
+
+export async function deleteConference(id: number): Promise<boolean> {
+  const db = await getDB();
+  if (!db) {
+    const prev = conferenceStore.length;
+    conferenceStore = conferenceStore.filter((c) => c.id !== id);
+    return conferenceStore.length < prev;
+  }
+  const res = await db.prepare("DELETE FROM conferences WHERE id = ?").bind(id).run();
+  return (res.meta.changes ?? 0) > 0;
 }
 
 /* ─────────────────────────── BIO & TIMELINE ─────────────────────────── */
@@ -463,20 +645,62 @@ interface BioProfileRow {
   headline: string;
   short_bio: string;
   extended_bio: string;
+  photo_url?: string | null;
+  badge_label?: string | null;
+  pillars_json?: string | null;
+  logos_json?: string | null;
   updated_at: string;
+}
+
+function parseJsonArray<T>(raw: string | null | undefined, fallback: T[]): T[] {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? (parsed as T[]) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export async function getBioProfile(): Promise<BioProfile> {
   const db = await getDB();
-  if (!db) return bioProfileStore;
+  if (!db) {
+    return {
+      ...bioProfileStore,
+      photoUrl: bioProfileStore.photoUrl || DEFAULT_BIO_PHOTO,
+      badgeLabel: bioProfileStore.badgeLabel || DEFAULT_BIO_BADGE,
+      pillars:
+        bioProfileStore.pillars && bioProfileStore.pillars.length > 0
+          ? bioProfileStore.pillars
+          : DEFAULT_BIO_PILLARS,
+      logos:
+        bioProfileStore.logos && bioProfileStore.logos.length > 0
+          ? bioProfileStore.logos
+          : DEFAULT_BIO_LOGOS,
+    };
+  }
   const row = await db
-    .prepare("SELECT headline, short_bio, extended_bio, updated_at FROM bio_profile WHERE id = 1")
+    .prepare(
+      "SELECT headline, short_bio, extended_bio, photo_url, badge_label, pillars_json, logos_json, updated_at FROM bio_profile WHERE id = 1"
+    )
     .first<BioProfileRow>();
-  if (!row) return initialBioProfile;
+  if (!row) {
+    return {
+      ...initialBioProfile,
+      photoUrl: DEFAULT_BIO_PHOTO,
+      badgeLabel: DEFAULT_BIO_BADGE,
+      pillars: DEFAULT_BIO_PILLARS,
+      logos: DEFAULT_BIO_LOGOS,
+    };
+  }
   return {
     headline: row.headline,
     shortBio: row.short_bio,
     extendedBio: row.extended_bio,
+    photoUrl: row.photo_url || DEFAULT_BIO_PHOTO,
+    badgeLabel: row.badge_label || DEFAULT_BIO_BADGE,
+    pillars: parseJsonArray<BioPillar>(row.pillars_json, DEFAULT_BIO_PILLARS),
+    logos: parseJsonArray<BioLogo>(row.logos_json, DEFAULT_BIO_LOGOS),
     updatedAt: row.updated_at,
   };
 }
@@ -486,9 +710,13 @@ export async function updateBioProfile(
 ): Promise<BioProfile> {
   const current = await getBioProfile();
   const updated: BioProfile = {
-    headline: data.headline ?? current.headline,
-    shortBio: data.shortBio ?? current.shortBio,
-    extendedBio: data.extendedBio ?? current.extendedBio,
+    headline: data.headline !== undefined ? data.headline : current.headline,
+    shortBio: data.shortBio !== undefined ? data.shortBio : current.shortBio,
+    extendedBio: data.extendedBio !== undefined ? data.extendedBio : current.extendedBio,
+    photoUrl: data.photoUrl !== undefined ? data.photoUrl || DEFAULT_BIO_PHOTO : current.photoUrl || DEFAULT_BIO_PHOTO,
+    badgeLabel: data.badgeLabel !== undefined ? data.badgeLabel || DEFAULT_BIO_BADGE : current.badgeLabel || DEFAULT_BIO_BADGE,
+    pillars: data.pillars !== undefined ? data.pillars : current.pillars || DEFAULT_BIO_PILLARS,
+    logos: data.logos !== undefined ? data.logos : current.logos || DEFAULT_BIO_LOGOS,
     updatedAt: new Date().toISOString().split("T")[0],
   };
   const db = await getDB();
@@ -498,15 +726,28 @@ export async function updateBioProfile(
   }
   await db
     .prepare(
-      `INSERT INTO bio_profile (id, headline, short_bio, extended_bio, updated_at)
-       VALUES (1, ?, ?, ?, ?)
+      `INSERT INTO bio_profile (id, headline, short_bio, extended_bio, photo_url, badge_label, pillars_json, logos_json, updated_at)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          headline = excluded.headline,
          short_bio = excluded.short_bio,
          extended_bio = excluded.extended_bio,
+         photo_url = excluded.photo_url,
+         badge_label = excluded.badge_label,
+         pillars_json = excluded.pillars_json,
+         logos_json = excluded.logos_json,
          updated_at = excluded.updated_at`
     )
-    .bind(updated.headline, updated.shortBio, updated.extendedBio, updated.updatedAt)
+    .bind(
+      updated.headline,
+      updated.shortBio,
+      updated.extendedBio,
+      updated.photoUrl ?? DEFAULT_BIO_PHOTO,
+      updated.badgeLabel ?? DEFAULT_BIO_BADGE,
+      JSON.stringify(updated.pillars ?? DEFAULT_BIO_PILLARS),
+      JSON.stringify(updated.logos ?? DEFAULT_BIO_LOGOS),
+      updated.updatedAt
+    )
     .run();
   return updated;
 }
@@ -520,6 +761,8 @@ interface AcademicRow {
   description: string;
   badge: string;
   highlight: number;
+  color?: string | null;
+  logo_url?: string | null;
   sort_order: number;
 }
 
@@ -533,6 +776,8 @@ function mapAcademic(row: AcademicRow): AcademicDegree {
     description: row.description,
     badge: row.badge,
     highlight: row.highlight === 1,
+    color: row.color ?? undefined,
+    logoUrl: row.logo_url ?? undefined,
   };
 }
 
@@ -566,8 +811,8 @@ export async function addAcademicDegree(
     .first<{ m: number }>();
   await db
     .prepare(
-      `INSERT INTO academic_timeline (id, title, institution, grade, period, description, badge, highlight, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO academic_timeline (id, title, institution, grade, period, description, badge, highlight, color, logo_url, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       created.id,
@@ -578,6 +823,8 @@ export async function addAcademicDegree(
       created.description,
       created.badge,
       created.highlight ? 1 : 0,
+      created.color ?? null,
+      created.logoUrl ?? null,
       (maxOrder?.m ?? 0) + 1
     )
     .run();
@@ -604,7 +851,7 @@ export async function updateAcademicDegree(
   await db
     .prepare(
       `UPDATE academic_timeline
-       SET title = ?, institution = ?, grade = ?, period = ?, description = ?, badge = ?, highlight = ?
+       SET title = ?, institution = ?, grade = ?, period = ?, description = ?, badge = ?, highlight = ?, color = ?, logo_url = ?
        WHERE id = ?`
     )
     .bind(
@@ -615,6 +862,8 @@ export async function updateAcademicDegree(
       merged.description,
       merged.badge,
       merged.highlight ? 1 : 0,
+      merged.color ?? null,
+      merged.logoUrl ?? null,
       id
     )
     .run();
@@ -980,6 +1229,12 @@ interface TransformationRow {
   details: string;
   before_img: string;
   after_img: string;
+  before_pos_x?: number | null;
+  before_pos_y?: number | null;
+  before_zoom?: number | null;
+  after_pos_x?: number | null;
+  after_pos_y?: number | null;
+  after_zoom?: number | null;
   stats_json: string;
   created_at: string;
 }
@@ -999,6 +1254,12 @@ function mapTransformation(row: TransformationRow): PhysicalTransformation {
     details: row.details,
     beforeImg: row.before_img,
     afterImg: row.after_img,
+    beforePosX: row.before_pos_x ?? 50,
+    beforePosY: row.before_pos_y ?? 50,
+    beforeZoom: row.before_zoom ?? 1,
+    afterPosX: row.after_pos_x ?? 50,
+    afterPosY: row.after_pos_y ?? 50,
+    afterZoom: row.after_zoom ?? 1,
     stats,
     createdAt: row.created_at,
   };
@@ -1019,14 +1280,24 @@ export async function addTransformation(
   const createdAt = new Date().toISOString().split("T")[0];
   const db = await getDB();
   if (!db) {
-    const newItem: PhysicalTransformation = { ...item, id: Date.now(), createdAt };
+    const newItem: PhysicalTransformation = {
+      ...item,
+      beforePosX: item.beforePosX ?? 50,
+      beforePosY: item.beforePosY ?? 50,
+      beforeZoom: item.beforeZoom ?? 1,
+      afterPosX: item.afterPosX ?? 50,
+      afterPosY: item.afterPosY ?? 50,
+      afterZoom: item.afterZoom ?? 1,
+      id: Date.now(),
+      createdAt,
+    };
     transformationStore.unshift(newItem);
     return newItem;
   }
   const res = await db
     .prepare(
-      `INSERT INTO transformations (title, client, duration, details, before_img, after_img, stats_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO transformations (title, client, duration, details, before_img, after_img, before_pos_x, before_pos_y, before_zoom, after_pos_x, after_pos_y, after_zoom, stats_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       item.title,
@@ -1035,6 +1306,12 @@ export async function addTransformation(
       item.details,
       item.beforeImg,
       item.afterImg,
+      item.beforePosX ?? 50,
+      item.beforePosY ?? 50,
+      item.beforeZoom ?? 1,
+      item.afterPosX ?? 50,
+      item.afterPosY ?? 50,
+      item.afterZoom ?? 1,
       JSON.stringify(item.stats ?? []),
       createdAt
     )
@@ -1064,7 +1341,7 @@ export async function updateTransformation(
   await db
     .prepare(
       `UPDATE transformations
-       SET title = ?, client = ?, duration = ?, details = ?, before_img = ?, after_img = ?, stats_json = ?
+       SET title = ?, client = ?, duration = ?, details = ?, before_img = ?, after_img = ?, before_pos_x = ?, before_pos_y = ?, before_zoom = ?, after_pos_x = ?, after_pos_y = ?, after_zoom = ?, stats_json = ?
        WHERE id = ?`
     )
     .bind(
@@ -1074,6 +1351,12 @@ export async function updateTransformation(
       merged.details,
       merged.beforeImg,
       merged.afterImg,
+      merged.beforePosX ?? 50,
+      merged.beforePosY ?? 50,
+      merged.beforeZoom ?? 1,
+      merged.afterPosX ?? 50,
+      merged.afterPosY ?? 50,
+      merged.afterZoom ?? 1,
       JSON.stringify(merged.stats ?? []),
       id
     )

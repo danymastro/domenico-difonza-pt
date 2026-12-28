@@ -16,6 +16,8 @@ export interface ScientificResearch {
   pmid?: string;
   pdfUrl?: string;
   imageUrl?: string;
+  isFeatured?: boolean;
+  color?: string;
   createdAt: string;
 }
 
@@ -31,6 +33,8 @@ export interface ConferencePresentation {
   topic: string;
   badge: string;
   international?: boolean;
+  color?: string;
+  logoUrl?: string;
 }
 
 export interface AcademicDegree {
@@ -42,6 +46,8 @@ export interface AcademicDegree {
   description: string;
   badge: string;
   highlight?: boolean;
+  color?: string;
+  logoUrl?: string;
 }
 
 export interface ProfessionalService {
@@ -93,14 +99,34 @@ export interface PhysicalTransformation {
   details: string;
   beforeImg: string;
   afterImg: string;
+  beforePosX?: number;
+  beforePosY?: number;
+  beforeZoom?: number;
+  afterPosX?: number;
+  afterPosY?: number;
+  afterZoom?: number;
   stats: TransformationStat[];
   createdAt: string;
+}
+
+export interface BioPillar {
+  label: string;
+  value: string;
+}
+
+export interface BioLogo {
+  src: string;
+  alt: string;
 }
 
 export interface BioProfile {
   headline: string;
   shortBio: string;
   extendedBio: string;
+  photoUrl?: string;
+  badgeLabel?: string;
+  pillars?: BioPillar[];
+  logos?: BioLogo[];
   updatedAt: string;
 }
 
